@@ -482,6 +482,17 @@
     /* RUN makeMemberAsInvalid. */
     ```
 
+<a name="single-line-comments"></a><a name="4.5"></a>
+  - [4.5](#single-line-comments) **Single-line comments**: Use `//` for single-line comments instead of `/* */`
+
+    ```openedge
+    /* bad */
+    /* This is a single-line comment */
+
+    /* good */
+    // This is a single-line comment
+    ```
+
 
 ## Performance
 <a name="use--for--first"></a><a name="5.1"></a>
