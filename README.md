@@ -21,21 +21,21 @@
     > Why? NO-ERROR suppresses errors, which can cause database inconsistency issues, memory leaks, infinite loops and more...
 
     ```openedge
-    /* bad (error is suppressed, cMemberName is never assigned */
+    // bad (error is suppressed, cMemberName is never assigned
     ASSIGN
         iMemberNumber = INTEGER("ABC")
         cMemberName   = 'ABC' NO-ERROR.
         
-    /* good (ver 1) - using structured error handling */
+    // good (ver 1) - using structured error handling
     ASSIGN
         iMemberNumber = INTEGER("ABC")
         cMemberName   = 'ABC'.
-    /* ... some code... */
+    // ... some code...
     CATCH eExc AS Progress.Lang.ProError:
         MESSAGE "Error:" + eExc:GetMessage(1).
     END.
 
-    /* ok (ver 2) - FIND */
+    // ok (ver 2) - FIND
     FIND Customer
     WHERE Custno EQ 100300 NO-LOCK NO-ERROR.
 
@@ -54,24 +54,24 @@
     > Note: Use in new modules or when you're confident that the change in existing code is not going to break error handling
 
     ```openedge
-    /* bad (default ON ERROR directive used) */
+    // bad (default ON ERROR directive used)
     RUN internalProcedure.
 
     CATCH eExc AS Progress.Lang.AppError:
-        /* this will never be executed */
+        // this will never be executed
     END.
         
     PROCEDURE internalProcedure:
         UNDO, THROW NEW Progress.Lang.AppError('Error String', 1000).
     END.
 
-    /* good */
+    // good
     BLOCK-LEVEL ON ERROR UNDO, THROW.
 
     RUN internalProcedure.
 
     CATCH eExc AS Progress.Lang.AppError:
-        /* error will be caught here */
+        // error will be caught here
     END.
 
     PROCEDURE internalProcedure:
@@ -81,12 +81,12 @@
     ```
 
     ```openedge
-    /* bad (routine-level doesn't cover FOR loops) */
+    // bad (routine-level doesn't cover FOR loops)
     ROUTINE-LEVEL ON ERROR UNDO, THROW.
     RUN internalProcedure.
         
     CATCH eExc AS Progress.Lang.AppError:
-        /* this will never be executed */
+        // this will never be executed
     END.
         
     PROCEDURE internalProcedure:
@@ -96,13 +96,13 @@
         END.
     END.
 
-    /* good */
+    // good
     BLOCK-LEVEL ON ERROR UNDO, THROW.
 
     RUN internalProcedure.
 
     CATCH eExc AS Progress.Lang.AppError:
-        /* error will be caught here */
+        // error will be caught here
     END.
 
     PROCEDURE internalProcedure:
@@ -123,7 +123,7 @@
     > Why not? When working with FIND use NO-ERROR and check buffer availability
     
     ```openedge
-    /* bad */
+    // bad
     RUN myCheck (OUTPUT cErrorMessage) NO-ERROR.
     IF ERROR-STATUS:ERROR THEN
         MESSAGE "Error: " + ERROR-STATUS:GET-MESSAGE(1).
@@ -139,7 +139,7 @@
         END.
     END.
         
-    /* good (any application or system error will be caught by CATCH block) */
+    // good (any application or system error will be caught by CATCH block)
     RUN myCheck.
         
     CATCH eExc AS Progress.Lang.ProError:
@@ -159,7 +159,7 @@
     > Note: If you have multiple catch blocks put most specific first and then the most generic. If the first catch matches the exception, it executes, if it doesn't, the next one is tried
 
     ```openedge
-    /* bad (one catch - multiple error types) */
+    // bad (one catch - multiple error types)
     ASSIGN iMemberId = INTEGER(ipcParsedMemberId).
     FIND FIRST bMember NO-LOCK
          WHERE bMember.memberId = iMemberId NO-ERROR.
@@ -173,7 +173,7 @@
             RETURN 'Invalid System Error: ' + eExc:GetMessage(1).
     END.
         
-    /* good */
+    // good
     ASSIGN iMemberId = INTEGER(ipcParsedMemberId).
     FIND FIRST bMember NO-LOCK
          WHERE bMember.memberId = iMemberId NO-ERROR.
@@ -190,7 +190,7 @@
     ```
     
     ```openedge
-    /* bad (multiple catch blocks - the same error handling) */
+    // bad (multiple catch blocks - the same error handling)
     FIND FIRST bMember NO-LOCK
          WHERE bMember.memberId = 123 NO-ERROR.
     IF NOT AVAILABLE bMember THEN
@@ -204,7 +204,7 @@
         RETURN 'Error: ' + eExcSys:GetMessage(1).
     END CATCH.
     
-    /* good */
+    // good
     FIND FIRST bMember NO-LOCK
          WHERE bMember.memberId = 123 NO-ERROR.
     IF NOT AVAILABLE bMember THEN
@@ -221,21 +221,21 @@
     > Why? Every procedure/class is supposed to change the default ON ERROR directive, forcing AVM to throw errors to upper level automatically
 
     ```openedge
-    /* bad */
+    // bad
     ASSIGN iMemberId = INTEGER('ABC_123').
 
     CATCH eExc AS Progress.Lang.ProError:
         UNDO, THROW eExc.
     END CATCH.
         
-    /* good (convert General error into ParseError) */
+    // good (convert General error into ParseError)
     ASSIGN iMemberId = INTEGER('ABC_123').
 
     CATCH eExc AS Progress.Lang.ProError:
         UNDO, THROW NEW Mhp.Errors.ParseError(eExc:GetMessage(1), eExc:GetNumber(1)).
     END CATCH.
         
-    /* good (write log message and throw error - use only at top most level) */
+    // good (write log message and throw error - use only at top most level)
     ASSIGN iMemberId = INTEGER('ABC_123').
 
     CATCH eExc AS Progress.Lang.ProError:
@@ -252,13 +252,13 @@
     > Why? If you don't specify locking mechanism, SHARE-LOCK is used. NO-LOCK has better performance over SHARE-LOCK. Other users can't obtain EXCLUSIVE-LOCK on record that is SHARE locked
 
     ```openedge
-    /* bad */
+    // bad
     FIND FIRST bMember
          WHERE bMember.id EQ 0.346544767...
     FOR EACH bMember:...
     CAN-FIND (FIRST bMember WHERE bMember.id EQ 0.346544767)...
 
-    /* good */
+    // good
     FIND FIRST bMember NO-LOCK
          WHERE bMember.id EQ 0.346544767...
     FOR EACH bMember NO-LOCK:...
@@ -269,23 +269,23 @@
   - [3.2](#exp--trans--scope) **Transaction Scope**: Always explicitly define the transaction scope and strong scope applicable buffer
 
     ```openedge
-    /* bad */
+    // bad
     FIND FIRST bProvider EXCLUSIVE-LOCK NO-ERROR.
     IF AVAILABLE bProvider THEN
         ASSIGN bProvider.name = 'New Provider':U.
-    /* ... some code... */
+    // ... some code...
     FOR EACH bMember EXCLUSIVE-LOCK:
         ASSIGN bMember.memberName = 'New member name':U.
     END.
 
-    /* good (provider should be updated separately from members) */
+    // good (provider should be updated separately from members)
     DO FOR bProvider TRANSACTION:
         FIND FIRST bProvider EXCLUSIVE-LOCK
              WHERE bProvider.id = 0.657532547 NO-ERROR.
         IF AVAILABLE bProvider THEN
             ASSIGN bProvider.name = 'New Provider':U.
     END.
-    /* ... some code... */
+    // ... some code...
     FOR EACH bMember NO-LOCK
        WHERE bMember.category = 0.17567323 TRANSACTION:
         FIND FIRST bMember2 EXCLUSIVE-LOCK
@@ -300,13 +300,13 @@
     > Why? When you use NO-WAIT with NO-ERROR and record is locked, it also is not available. Checking only for AVAILABLE, will most likely cause an undesirable outcome.
 
     ```openedge
-    /* bad */
+    // bad
     FIND FIRST bMember EXCLUSIVE-LOCK
          WHERE bMember.id = 0.346544767 NO-WAIT NO-ERROR.
     IF NOT AVAILABLE bMember THEN
         CREATE bMember.
 
-    /* good */
+    // good
     FIND FIRST bMember EXCLUSIVE-LOCK
          WHERE bMember.id = 0.346544767 NO-WAIT NO-ERROR.
     IF LOCKED bMember THEN
@@ -323,7 +323,7 @@
     > Why don't store? ROWID and RECID change after dump and load process. The same ROWID/RECID can be found in the same table (when multi-tenancy or data-partitioning is used)
 
     ```openedge
-    /* good */
+    // good
     FIND FIRST bMember NO-LOCK
          WHERE ROWID(bMember) = rMemberRowId NO-ERROR.
     ```
@@ -334,7 +334,7 @@
     > Why not? If multiple indexes needed to effectively find a record (use FOR FIRST/LAST in this case).
 
     ```openedge
-    /* bad */
+    // bad
     FIND FIRST bMember NO-LOCK
          WHERE ROWID(bMember) = rMemberRowId NO-ERROR.
     IF AVAIABLE bMember THEN
@@ -342,7 +342,7 @@
     ELSE
         RETURN FALSE.
 
-    /* good */
+    // good
     RETURN CAN-FIND (FIRST bMember NO-LOCK
                      WHERE ROWID(bMember) = rMemberRowId).
     ```
@@ -355,12 +355,12 @@
       > Why? To make sure code is compliant with "Strict Compile" mode
 
     ```openedge
-    /* bad */
+    // bad
     FIND FIRST bMember NO-LOCK NO-ERROR.
     IF AVAIABLE bMember THEN
         RETURN memberId.
 
-    /* good */
+    // good
     FIND FIRST bMember NO-LOCK NO-ERROR.
     IF AVAIABLE bMember THEN
         RETURN bMember.memberId.
@@ -376,22 +376,22 @@
     >Why not? If you need to process records in batches and index selection can't be consistently enforced by WHERE clause (REPOSITION TO ROW-ID -> NEXT/PREV)
 
     ```openedge
-    /* bad */
+    // bad
     FOR EACH bMember NO-LOCK
        WHERE bMember.DOB > 01/01/1982 USE-INDEX memberSSNIdx:
     END.
 
-    /* good (let AVM to choose index automatically). Use temp-table with appropriate index, if you need to have different order in UI */
+    // good (let AVM to choose index automatically). Use temp-table with appropriate index, if you need to have different order in UI
     FOR EACH bMember NO-LOCK
        WHERE bMember.DOB > 01/01/1982:
     END.
 
-    /* good (if the whole table scan is needed) */
+    // good (if the whole table scan is needed)
     FOR EACH bMember NO-LOCK TABLE-SCAN:
     END.
 
-    /* good (AVM will use index, if available, to prepare sorted result) */
-    /* IMPORTANT: Be careful when combining WHERE and BY statement (use XREF to see used index) */
+    // good (AVM will use index, if available, to prepare sorted result)
+    // IMPORTANT: Be careful when combining WHERE and BY statement (use XREF to see used index)
     FOR EACH bMember NO-LOCK BY bMember.firstName:
     END.
     ```
@@ -453,9 +453,7 @@
   - [4.3](#class--props) **Class Properties**: Use comments for properties aligned to ABLDocs format
 
     ```openedge
-    /*
-       Indicates whether document was previously loaded or not
-     */
+    //Indicates whether document was previously loaded or not
     DEFINE PUBLIC PROPERTY docLoaded AS LOGICAL NO-UNDO
       GET.
       PROTECTED SET.
@@ -471,7 +469,7 @@
     > Note: If you commented out procedure / function / method calls, check whether the commented procedure / function / method is used in other places, if not - delete it
 
     ```openedge
-    /* bad */
+    // bad
 
     /* removed as part of fix for PL-43516674 */
     /* IF bMember.memberId = dInvMemberId THEN DO:
@@ -489,7 +487,7 @@
     /* bad */
     /* This is a single-line comment */
 
-    /* good */
+    // good
     // This is a single-line comment
     ```
 
@@ -503,13 +501,13 @@
     > Why not? Use if you need to update record and want to check whether record is locked or not.
 
     ```openedge
-    /* we have two single field indexes (benefitCodeIdx and memberIdIdx) */
-    /* bad (only one index will be used) */
+    // we have two single field indexes (benefitCodeIdx and memberIdIdx)
+    // bad (only one index will be used)
     FIND FIRST bMemberBenefit NO-LOCK
          WHERE bMemberBenefit.memberId    = 0.34521543
            AND bMemberBenefit.benefidCode = 'BLCA' NO-ERROR.
 
-    /* good (both indexes will be used) */
+    // good (both indexes will be used)
     FOR FIRST bMemberBenefit NO-LOCK
         WHERE bMemberBenefit.memberId    = 0.34521543
           AND bMemberBenefit.benefidCode = 'BLCA':
@@ -526,7 +524,7 @@
     > Note: Define buffer as close as possible to a place it's going to be use (internal procedure or method). Try to avoid using globally defined buffers
 
     ```openedge
-    /* bad (if this find was called from static/singleton class - record will stay locked) */
+    // bad (if this find was called from static/singleton class - record will stay locked)
     METHOD PUBLIC CHARACTER getMember():
         FIND FIRST member EXSLUSIVE-LOCK.
         IF AVAILABLE member THEN DO:
@@ -535,7 +533,7 @@
         END.
     END.
 
-    /* good (if this find was called from static/singleton class - record will lock will be released) */
+    // good (if this find was called from static/singleton class - record will lock will be released)
     METHOD PUBLIC CHARACTER getMember():
         DEFINE BUFFER bMember FOR member.
         FIND FIRST bMember EXSLUSIVE-LOCK.
@@ -555,10 +553,10 @@
 
     ```openedge
 
-    /* bad */
+    // bad
     RUN getMemberInfo.p ( OUTPUT DATASET pdsMemberInfo ).
 
-    /* good */
+    // good
     RUN getMemberInfo.p ( OUTPUT DATASET pdsMemberInfo BY-REFERENCE ).
     ```
 
@@ -572,7 +570,7 @@
     > Why not? If you need to be able to revert value of variable on UNDO
 
     ```openedge
-    /* bad */
+    // bad
     DEFINE TEMP-TABLE ttMember
       FIELD member_name AS CHARACTER.
     DEFINE VARIABLE cMemberName AS CHARACTER.
@@ -581,7 +579,7 @@
       GET.
       SET.
 
-    /* good */
+    // good
     DEFINE TEMP-TABLE ttMember NO-UNDO
       FIELD member_name AS CHARACTER.
     DEFINE VARIABLE cMemberName AS CHARACTER NO-UNDO.
@@ -598,18 +596,18 @@
     * When defining a variable use camelCase
 
     ```openedge
-    /* bad */
+    // bad
     DEFINE VARIABLE Member_Name AS CHARACTER NO-UNDO.
     DEFINE VARIABLE membername  AS CHARACTER NO-UNDO.
     DEFINE VARIABLE MeMbErNaMe  AS CHARACTER NO-UNDO.
-    /* good */
+    // good
     DEFINE VARIABLE cMemberName AS CHARACTER NO-UNDO.
     ```
 
     * When defining constants use UPPER_CASE
 
     ```openedge
-    /* bad */
+    // bad
     DEFINE PRIVATE PROPERTY lineseparator AS CHARACTER NO-UNDO INIT '|':U
         GET.
     DEFINE PRIVATE PROPERTY LineSeparator AS CHARACTER NO-UNDO INIT '|':U
@@ -619,7 +617,7 @@
     DEFINE PRIVATE PROPERTY LINESEPARATOR AS CHARACTER NO-UNDO INIT '|':U
         GET.
 
-    /* good */
+    // good
     DEFINE PRIVATE PROPERTY LINE_SEPARATOR AS CHARACTER NO-UNDO INIT '|':U
         GET.
     ```
@@ -627,7 +625,7 @@
     * When defining a property use camelCase, unless you are doing it for GUI for .NET, then use PascalCase
 
     ```openedge
-    /* bad */
+    // bad
     DEFINE PROPERTY Member_Name AS CHARACTER NO-UNDO
         GET.
         SET.
@@ -635,12 +633,12 @@
         GET.
         SET.
 
-    /* good for GUI for .NET */
+    // good for GUI for .NET
     DEFINE PROPERTY MemberName AS CHARACTER NO-UNDO
         GET.
         SET.
 
-    /* good */
+    // good
     DEFINE PROPERTY memberName AS CHARACTER NO-UNDO
         GET.
         SET.
@@ -650,14 +648,14 @@
   - [7.2](#buffer--name) **Buffer Name**: When defining a buffer, prefix with b
 
 	```openedge
-	/* bad */
+	// bad
 	DEFINE BUFFER MI1 FOR memberInfo.
 	DEFINE BUFFER bu-memberInfo FOR memberInfo.
 	DEFINE BUFFER memberInfoBuffer FOR memberInfo.
 	DEFINE BUFFER cMemberInfoBuffer FOR memberInfo.
 	DEFINE BUFFER bu-memberInfo-2 FOR memberInfo.
 
-	/* good */
+	// good
 	DEFINE BUFFER bMemberInfo FOR memberInfo.
 	DEFINE BUFFER bMemberInfo2 FOR memberInfo.
 	DEFINE BUFFER bProviderData FOR providerData.
@@ -708,13 +706,13 @@
   - [7.6](#input--prefix) **Prefix temp-table/prodataset**: Put a prefix on temp-tables (tt, bi), datasets (pds) and datasources (ds)
 
     ```openedge
-    /* bad */
+    // bad
     DEFINE TEMP-TABLE tbMember...
     DEFINE TEMP-TABLE ttblMember...
     DEFINE TEMP-TABLE ttMember NO-UNDO BEFORE-TABLE bttMember...
     DEFINE DATASET pMember...
 
-    /* good */
+    // good
     DEFINE TEMP-TABLE ttMember NO-UNDO BEFORE-TABLE bittMember...
     DEFINE DATASET pdsMember...
     DEFINE DATA-SOURCE dsMember...
@@ -724,19 +722,19 @@
   - [7.7](#variable--meaning) **Meaningful Names**: Define variables with meaningful names (applicable to context), but avoid extra long names (use abbreviations when possible)
 
     ```openedge
-    /* bad */
+    // bad
     DEFINE VARIABLE cMI AS CHARACTER NO-UNDO.
-    /* good */
+    // good
     DEFINE VARIABLE cMemberInfo AS CHARACTER NO-UNDO.
 
-    /* bad */
+    // bad
     DEFINE VARIABLE cNationalDrugCode AS CHARACTER NO-UNDO.
-    /* good */
+    // good
     DEFINE VARIABLE cNDC AS CHARACTER NO-UNDO.
 
-    /* bad */
+    // bad
     DEFINE VARIABLE cNationalDrugCodeRequiredIdentification NO-UNDO.
-    /* good */
+    // good
     DEFINE VARIABLE cNDCReqId AS CHARACTER NO-UNDO.
     ```
 
@@ -747,24 +745,24 @@
     > Why? Progress garbage collector takes care of objects, but doesn't handle dynamic objects (BUFFERS, TABLES, QUERIES, PERSISTENT PROCEDURES and etc)
 
     ```openedge
-    /* bad */
+    // bad
     PROCEDURE checkMember:
         DEFINE OUTPUT PARAMETER oplValidMember AS LOGICAL NO-UNDO.
         DEFINE VARIABLE hMemberBuffer AS HANDLE NO-UNDO.
 
         CREATE BUFFER hMemberBuffer FOR db + '.memberInfo'.
-        /* ... */
+        // ...
         ASSIGN oplValidMember = TRUE.
         RETURN.
     END.
 
-    /* good */
+    // good
     PROCEDURE checkMember:
         DEFINE OUTPUT PARAMETER oplValidMember AS LOGICAL NO-UNDO.
         DEFINE VARIABLE hMemberBuffer AS HANDLE NO-UNDO.
 
         CREATE BUFFER hMemberBuffer FOR db + '.memberInfo'.
-        /* ... */
+        // ...
         ASSIGN oplValidMember = TRUE.
         RETURN.
         FINALLY:
@@ -782,7 +780,7 @@
     > Why not? If you need to pass memory pointer to caller procedure/method as output parameter. Then make sure you clean up there.
 
     ```openedge
-    /* bad (cause memory leak) */
+    // bad (cause memory leak)
     PROCEDURE parseFile:
         DEFINE VARIABLE mBlob AS MEMPTR NO-UNDO.
         ...
@@ -790,7 +788,7 @@
         ...
     END.
 
-    /* good */
+    // good
     PROCEDURE parseFile:
         DEFINE VARIABLE mBlob AS MEMPTR NO-UNDO.
         ...
@@ -801,7 +799,7 @@
         END.
     END.
 
-    /* good */
+    // good
     RUN parseFile(OUTPUT mLoadedFile).
 
     FINALLY:
@@ -822,12 +820,12 @@
   - [9.1](#unnecessary-blocks) **Unnecessary Blocks**: Don't create unnecessary DO blocks
 
     ```openedge
-    /* bad */
+    // bad
     IF NOT isValidMember(bMember.id) THEN DO:
         UNDO, THROW NEW Progress.Lang.AppError('Invalid Member', 1000).
     END.
 
-    /* good */
+    // good
     IF NOT isValidMember(bMember.id) THEN
       UNDO, THROW NEW Progress.Lang.AppError('Invalid Member', 1000).
     ```
@@ -838,10 +836,10 @@
     > Why? Helps distinguish between assignments and validation or query logic, particularly when searching codebase.
 
     ```openedge
-    /* bad */
+    // bad
     IF memberDOB = 01/01/1980 THEN
 
-    /* good */
+    // good
     IF memberDOB EQ 01/01/1980 THEN
     ```
 
@@ -849,10 +847,10 @@
   - [9.3](#comp--operators) **No Comparison operators**: Avoid using comparison operators except for `CONTAINS`, `BEGINS`, and `MATCHES`, for which there are no symbols, and `EQ` (see above)
 
     ```openedge
-    /* bad */
+    // bad
     IF memberDOB GT 01/01/1980 THEN
 
-    /* good */
+    // good
     IF memberDOB > 01/01/1980 THEN
     ```
 
@@ -860,33 +858,33 @@
   - [9.4](#same--line-dot) **Dot/Colon Same Line** Put dot and colon on the same line:
 
     ```openedge
-    /* bad */
+    // bad
     IF memberDOB > 01/01/1980 THEN
       RETURN memberDOB
       .
 
-    /* bad */
+    // bad
     IF memberDOB > 01/01/1980 THEN
       RETURN memberDOB
     .
 
-    /* bad */
+    // bad
     FOR EACH memberInfo NO-LOCK
       :
 
-    /* bad */
+    // bad
     FOR EACH memberInfo NO-LOCK
        WHERE memberInfo.memberId = 0.54764767
        :
 
-    /* good */
+    // good
     IF memberDOB > 01/01/1980 THEN
       RETURN memberDOB.
 
-    /* good */
+    // good
     FOR EACH memberInfo NO-LOCK:
 
-    /* good */
+    // good
     FOR EACH memberInfo NO-LOCK
        WHERE memberInfo.memberId = 0.54764767:
     ```
@@ -895,33 +893,33 @@
   - [9.5](#blk--indentation) **Block Indentation**: Use correct block indentation, put DO statements on the same line. 
 
     ```openedge
-    /* bad */
+    // bad
     IF memberDOB > 01/01/1980 THEN ASSIGN RETURN memberName.
 
-    /* bad */
+    // bad
     IF memberDOB > 01/01/1980 THEN 
       DO:
         RETURN memberName.
       END.
 
-    /* bad */
+    // bad
     IF memberDOB > 01/01/1980 THEN DO:
     IF memberCode = 'OBC' THEN DO:
     END.
     END.
 
-    /* bad */
+    // bad
     IF memberDOB > 01/01/1980 THEN
       RETURN memberName.
       ELSE
         RETURN memberCode.
 
 
-   /* good (new line + tab) */
+   // good (new line + tab)
     IF memberDOB > 01/01/1980 THEN
         RETURN memberName.
 
-    /* good */
+    // good
     IF memberDOB > 01/01/1980 THEN DO:
         ...
         RETURN memberName.
@@ -933,10 +931,10 @@
   - [9.6](#where--position) **WHERE NEW LINE**: Always put WHERE and AND/OR on next line.
 
     ```openedge
-    /* bad */
+    // bad
     FOR EACH memberInfo FIELDS(birthDate gender) NO-LOCK WHERE memberInfo.birthDate > 01/01/1920 AND memberInfo.gender = 'M':
 
-    /* good */
+    // good
     FOR EACH memberInfo FIELDS(birthDate gender) NO-LOCK
        WHERE memberInfo.birthDate > 01/01/1920
          AND memberInfo.gender    = 'M'
@@ -946,30 +944,30 @@
   - [9.7](#method--params) **Parameters**: Put first method/function/procedure parameter on the same line. If a method has more than 3 parameters, put every parameter on new line (aligned to first parameter)
 
     ```openedge
-    /* bad */
+    // bad
     RUN loadFile (
         cFileName,
         cFileType, OUTPUT mFileBody).
 
-    /* bad */
+    // bad
     RUN loadFile (
         cFileName, cFileType, OUTPUT mFileBody
         ).
 
-    /* bad */
+    // bad
     ASSIGN mFileBody =
         loadFile (cFileName, cFileType, OUTPUT mFileBody).
 
-    /* good */
+    // good
     RUN loadFile (cFileName, cFileType, OUTPUT mFileBody).
 
-    /* good */
+    // good
     RUN loadFile (INPUT cFileName,
                   INPUT cFileType,
                   INPUT cLoadCodePage,
                   OUTPUT mFileBody).
 
-    /* good */
+    // good
     ASSIGN mFileBody = loadFile (cFileName, cFileType).
 
     ```
@@ -981,14 +979,14 @@
 
     ```openedge
 
-    /* good */
+    // good
     IF (isValidMember OR showAll) AND (memberDOB < 01/01/1982 OR memberStatus = 'A') THEN
       ...
 
-    /* bad (cause unexpected behaviour - last name will be only used if member doesn't have first name) */
+    // bad (cause unexpected behaviour - last name will be only used if member doesn't have first name)
     ASSIGN cMemberFullName = IF cMemberFirstName > '' THEN cMemberFirstName ELSE '' + ' ' + cMemberLastName.
 
-    /* good */
+    // good
     ASSIGN cMemberFullName = (IF cMemberFirstName > '' THEN cMemberFirstName ELSE '') + ' ' + cMemberLastName.
     ```
 
@@ -996,7 +994,7 @@
   - [9.9](#end--with-type) **End with type**: Always specify what end is used for (PROCEDURE, CONSTRUCTOR, DESTRUCTOR, METHOD or FUNCTION)
 
     ```openedge
-    /* bad */
+    // bad
     PROCEDURE checkMember:
     END.
 
@@ -1012,7 +1010,7 @@
     METHOD PUBLIC LOGICAL checkMember():
     END.
 
-    /* good */
+    // good
     PROCEDURE checkMember:
     END PROCEDURE.
 
@@ -1033,13 +1031,13 @@
   - [9.10](#methods--out--return) **Consistent method/function return**: Either return value OR use output parameters when working with methods / functions
 
     ```openedge
-    /* bad */
+    // bad
     ASSIGN lValidMember = oMemberInfo:getMemberInfo(iMemberId, OUTPUT cMemberName, OUTPUT dMemberDOB).
 
-    /* good */
+    // good
     oMemberInfo:getMemberInfo(iMemberId, OUTPUT lValidMember, OUTPUT cMemberName, OUTPUT dMemberDOB).
 
-    /* good (split into couple calls) */
+    // good (split into couple calls)
     IF oMemberInfo:isValidMember(iMemberId) THEN
       oMemberInfo:getMemberInfo(iMemberId, OUTPUT cMemberName, OUTPUT dMemberDOB).
 
@@ -1053,17 +1051,17 @@
       > Why? To make sure code is compliant with "Strict Compile" mode
   
       ```openedge
-      /* bad */
+      // bad
       DEF VAR iCnt AS INT NO-UNDO.
         
-      /* good */
+      // good
       DEFINE VARIABLE iCnt AS INTEGER NO-UNDO.
         
-      /* bad (full field name - memberAgeInDays) */
+      // bad (full field name - memberAgeInDays)
       FIND FIRST bMember NO-LOCK
            WHERE bMember.memberAge > 4000.
         
-      /* good */
+      // good
       FIND FIRST bMember NO-LOCK
            WHERE bMember.memberAgeInDays > 4000.
       
@@ -1073,27 +1071,27 @@
   - [9.12](#no--keywords--names) **No keywords**: Don't use keywords for properties, fields, variables, class names
   
     ```openedge
-    /* bad property name */
+    // bad property name
     DEFINE PRIVATE PROPERTY GUID AS CHARACTER NO-UNDO
       GET.
       SET.
 
-    /* good property name */
+    // good property name
     DEFINE PRIVATE PROPERTY memberGUID AS CHARACTER NO-UNDO
       GET.
       SET.
 
-    /* bad class name */
+    // bad class name
     CLASS Message:
 
-    /* good class name */
+    // good class name
     CLASS JmsMessage:
 
-    /* bad temp-table field name */
+    // bad temp-table field name
     DEFINE TEMP-TABLE ttMemberChanges NO-UNDO
         FIELD name AS DECIMAL.
 
-    /* good temp-table field name */
+    // good temp-table field name
     DEFINE TEMP-TABLE ttMemberChanges NO-UNDO
         FIELD termName AS DECIMAL.
     ```
@@ -1104,14 +1102,14 @@
     > Why? Can cause unexpected behavior as backslash is an escape-character on Linux
     
     ```openedge
-    /* bad */
+    // bad
     OUTPUT TO VALUE(SESSION:TEMP-DIRECTORY + '\export\dexp.txt').
-    /* good (on Windows and Linux) */
+    // good (on Windows and Linux)
     OUTPUT TO VALUE(SESSION:TEMP-DIRECTORY + '/export/exports.txt').
         
-    /* bad - result in Linux - HELLO, in Windows - HE\LLO */
+    // bad - result in Linux - HELLO, in Windows - HE\LLO
     MESSAGE 'HE\LLO'.
-    /* good - result HE\LLO in Linux and Windows */
+    // good - result HE\LLO in Linux and Windows
     MESSAGE 'HE~\LLO'.
     
     ```
@@ -1122,10 +1120,10 @@
     > Why? Can cause unexpected results when schema changes (especially important when table is used by REST/SOAP adapter)
 
     ```openedge
-    /* bad */
+    // bad
     DEFINE TEMP-TABLE ttMember NO-UNDO LIKE memberInfo.
         
-    /* good */
+    // good
     DEFINE TEMP-TABLE ttMember NO-UNDO
         FIELD memberName LIKE memberInfo.memberName
         FIELD memberDOB  LIKE memberInfo.memberDOB
@@ -1139,26 +1137,26 @@
     > Why? If you do not name a block, the AVM leaves the innermost iterating block that contains the LEAVE statement. The same is applicable to UNDO and NEXT statements. THis can cause unexpected behavior
 
     ```openedge
-    /* bad */
+    // bad
     DO TRANSACTION:
         FOR EACH bMemberBenefit NO-LOCK:
             FIND FIRST bMemberBenefit2 EXCLUSIVE-LOCK
                  WHERE ROWID(bMemberBenefit2) EQ ROWID(bMemberBenefit).
             ...
-            /* this will affect current iteration only */
+            // this will affect current iteration only
             IF bMemberBenefit.benefitDate > TODAY THEN
                 UNDO, LEAVE.
         END.
     END.
 
-    /* good */
+    // good
     UpdateMembersBlk:
     DO TRANSACTION:
         FOR EACH bMemberBenefit NO-LOCK:
             FIND FIRST bMemberBenefit2 EXCLUSIVE-LOCK
                  WHERE ROWID(bMemberBenefit2) EQ ROWID(bMemberBenefit).
             ...
-            /* this will undo the entire transaction and leave DO block */
+            // this will undo the entire transaction and leave DO block
             IF bMemberBenefit.benefitDate > TODAY THEN
                 UNDO UpdateMembersBlk, LEAVE UpdateMembersBlk.
         END.
@@ -1186,10 +1184,10 @@
     ASSIGN cMemberName  = 'John'
            dtMemberDOB  = 01/01/1980
            cMemberAge   = ?.
-    /* bad - show ? */
+    // bad - show ?
     MESSAGE cMemberName + STRING(dMemberDOB) + cMemberAge VIEW-AS ALERT-BOX.
     
-    /* good - show 'John 01/01/1980 ?' */
+    // good - show 'John 01/01/1980 ?'
     MESSAGE SUBSTITUTE('&1 &2 &3', cMemberName, dMemberDOB, cMemberAge).
     ```
       
@@ -1200,7 +1198,7 @@
     > Why? To prevent STOP condition when the specified procedure is not found.
     
     ```openedge
-    /* good */
+    // good
     RUN myProcedureName IN THIS-PROCEDURE.
 
 <a name="class--structure"></a><a name="10.5"></a>
@@ -1208,29 +1206,29 @@
   
     ```openedge
     
-    /* Class Description */
+    // Class Description
         
-    /* USING Statements */
+    // USING Statements
         
-    /* Routine Level */
+    // Routine Level
         
-    /* Preprocessor Definitions */
+    // Preprocessor Definitions
         
     CLASS className...:
             
-        /* Includes with temp-tables/dataset definitions */
+        // Includes with temp-tables/dataset definitions
             
-        /* Define Variables */
+        // Define Variables
             
-        /* Define Events */
+        // Define Events
             
-        /* Define Properties */
+        // Define Properties
         
-        /* Constructors */
+        // Constructors
         
-        /* Methods */
+        // Methods
         
-        /* Destructor */
+        // Destructor
             
     END CLASS.
     
@@ -1241,24 +1239,24 @@
   
     ```openedge
 
-    /* Procedure Description */
+    // Procedure Description
 
-    /* USING Statements */
+    // USING Statements
         
-    /* Routine Level */
+    // Routine Level
         
-    /* Preprocessor Definitions */
+    // Preprocessor Definitions
         
-    /* Define Input-Output Parameters */
+    // Define Input-Output Parameters
         
-    /* Includes with temp-tables/dataset definitions */
+    // Includes with temp-tables/dataset definitions
         
-    /* Define Local Variables */
+    // Define Local Variables
         
-    /* Define Functions */
+    // Define Functions
         
-    /* MAIN-BLOCK */
+    // MAIN-BLOCK
         
-    /* Define Procedures */
+    // Define Procedures
         
     ```
